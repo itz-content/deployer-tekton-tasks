@@ -28,9 +28,8 @@ spec:
       type: string
       description: The value to substitute for ${BLOCK_STORAGECLASS}
   steps:
-    # --- STEP 1: Clone the Git Repository ---
     - name: clone-repository
-      image: alpine/git:latest # A lightweight image with git
+      image: alpine/git:latest
       computeResources: {}
       workingdir: $(workspaces.source.path)
       script: |
@@ -38,12 +37,7 @@ spec:
         set -e
         echo "Cloning repo: $(params.repo) at tag: $(params.tag)"
         git clone --depth 1 --branch "$(params.tag)" "$(params.repo)" .
-
-    # --- STEP 2: Substitute Variables using sed ---
     - name: substitute-variables
-      # Use an image that contains 'sed' and basic shell tools (like bash)
-      # You can often use the same image as the final step if it includes sed,
-      # but an explicit step is cleaner.
       image: registry.access.redhat.com/ubi8/ubi-minimal:latest
       computeResources: {}
       workingdir: $(workspaces.source.path)
@@ -68,10 +62,8 @@ spec:
 
         echo "Substitution complete. Final file content:"
         cat "$DATA_FILE_PATH"
-
-    # --- STEP 3: Create and Apply the ConfigMap (Modified) ---
     - name: apply-kubernetes-manifest
-      image: quay.io/openshift/origin-cli:4.16 # Image with 'oc'
+      image: quay.io/openshift/origin-cli:4.16
       computeResources: {}
       workingdir: $(workspaces.source.path)
       script: |

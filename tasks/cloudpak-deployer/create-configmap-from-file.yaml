@@ -31,6 +31,7 @@ spec:
     # --- STEP 1: Clone the Git Repository ---
     - name: clone-repository
       image: alpine/git:latest # A lightweight image with git
+      computeResources: {}
       workingdir: $(workspaces.source.path)
       script: |
         #!/bin/sh
@@ -44,6 +45,7 @@ spec:
       # You can often use the same image as the final step if it includes sed,
       # but an explicit step is cleaner.
       image: registry.access.redhat.com/ubi8/ubi-minimal:latest
+      computeResources: {}
       workingdir: $(workspaces.source.path)
       script: |
         #!/bin/bash
@@ -70,6 +72,7 @@ spec:
     # --- STEP 3: Create and Apply the ConfigMap (Modified) ---
     - name: apply-kubernetes-manifest
       image: quay.io/openshift/origin-cli:4.16 # Image with 'oc'
+      computeResources: {}
       workingdir: $(workspaces.source.path)
       script: |
         #!/bin/sh

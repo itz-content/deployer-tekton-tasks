@@ -1,0 +1,89 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: create-configmap-from-file
+spec:
+  workspaces:
+    - name: source # Define a workspace for the cloned repository
+  params:
+    - name: filename
+      type: string
+      description: The name of the config file in the repo (e.g., config.yaml)
+    - name: repo
+      type: string
+      description: The URL of the Git repository
+    - name: tag
+      type: string
+      description: The Git tag to checkout (e.g., v1.0.0)
+    - name: namespace
+      type: string
+      description: The target namespace for the ConfigMap
+    - name: configmap-name
+      type: string
+      description: The desired name for the ConfigMap
+    - name: file-storage
+      type: string
+      description: The value to substitute for ${FILE_STORAGECLASS}
+    - name: block-storage
+      type: string
+      description: The value to substitute for ${BLOCK_STORAGECLASS}
+  steps:
+    # --- STEP 1: Clone the Git Repository ---
+    - name: clone-repository
+      image: alpine/git:latest # A lightweight image with git
+      workingdir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -e
+        echo "Cloning repo: $(params.repo) at tag: $(params.tag)"
+        git clone --depth 1 --branch "$(params.tag)" "$(params.repo)" .
+
+    # --- STEP 2: Substitute Variables using sed ---
+    - name: substitute-variables
+      # Use an image that contains 'sed' and basic shell tools (like bash)
+      # You can often use the same image as the final step if it includes sed,
+      # but an explicit step is cleaner.
+      image: registry.access.redhat.com/ubi8/ubi-minimal:latest
+      workingdir: $(workspaces.source.path)
+      script: |
+        #!/bin/bash
+        set -e
+
+        DATA_FILE_PATH="$(params.filename)"
+
+        if [ ! -f "$DATA_FILE_PATH" ]; then
+          echo "Error: File not found at $DATA_FILE_PATH"
+          exit 1
+        fi
+
+        echo "Substituting parameters in $DATA_FILE_PATH..."
+
+        # 1. Substitute FILE_STORAGECLASS
+        sed -i "s|\${FILE_STORAGECLASS}|$(params.file-storage)|g" "$DATA_FILE_PATH"
+
+        # 2. Substitute BLOCK_STORAGECLASS
+        sed -i "s|\${BLOCK_STORAGECLASS}|$(params.block-storage)|g" "$DATA_FILE_PATH"
+
+        echo "Substitution complete. Final file content:"
+        cat "$DATA_FILE_PATH"
+
+    # --- STEP 3: Create and Apply the ConfigMap (Modified) ---
+    - name: apply-kubernetes-manifest
+      image: quay.io/openshift/origin-cli:4.16 # Image with 'oc'
+      workingdir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -e
+
+        # Define variables for clarity
+        CM_NAME="$(params.configmap-name)"
+        CM_NS="$(params.namespace)"
+        FILE_NAME="$(params.filename)"
+        DATA_FILE="$(workspaces.source.path)/$(params.filename)"
+
+        # The 'oc create' command needs the file path and the desired key name inside the ConfigMap.
+        # We use the final filename as the key name in the ConfigMap.
+        oc create configmap "$CM_NAME" \
+          -n "$CM_NS" \
+          --from-file="$FILE_NAME=$DATA_FILE" \
+          --dry-run=client -o yaml | oc apply -f -

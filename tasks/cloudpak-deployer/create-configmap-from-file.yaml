@@ -30,13 +30,13 @@ spec:
   steps:
     - name: clone-repository
       image: alpine/git:latest
-      workingdir: $(workspaces.source.path)
+      workingDir: $(workspaces.source.path)
       script: |
         echo "Cloning repo: $(params.repo) at tag: $(params.tag)"
         git clone --depth 1 --branch "$(params.tag)" "$(params.repo)" .
     - name: substitute-variables
       image: registry.access.redhat.com/ubi8/ubi-minimal:latest
-      workingdir: $(workspaces.source.path)
+      workingDir: $(workspaces.source.path)
       script: |
         DATA_FILE_PATH="$(params.filename)"
 
@@ -55,7 +55,7 @@ spec:
         cat "$DATA_FILE_PATH"
     - name: apply-kubernetes-manifest
       image: quay.io/openshift/origin-cli:4.16
-      workingdir: $(workspaces.source.path)
+      workingDir: $(workspaces.source.path)
       script: |
         CM_NAME="$(params.configmap-name)"
         CM_NS="$(params.namespace)"

@@ -32,6 +32,8 @@ spec:
       image: alpine/git:latest
       workingDir: $(workspaces.source.path)
       script: |
+        rm -rf ./*
+        rm -rf .git
         echo "Cloning repo: $(params.repo) at tag: $(params.tag)"
         git clone --depth 1 --branch "$(params.tag)" "https://github.ibm.com/itz-content/$(params.repo).git" .
     - name: substitute-variables

@@ -18,7 +18,7 @@ spec:
     - name: namespace
       type: string
       description: The target namespace for the ConfigMap
-    - name: configmap-name
+    - name: configmap
       type: string
       description: The desired name for the ConfigMap
     - name: file-storage
@@ -57,7 +57,7 @@ spec:
       image: quay.io/openshift/origin-cli:4.16
       workingDir: $(workspaces.source.path)
       script: |
-        CM_NAME="$(params.configmap-name)"
+        CM_NAME="$(params.configmap)"
         CM_NS="$(params.namespace)"
         FILE_NAME="$(params.filename)"
         DATA_FILE="$(workspaces.source.path)/$(params.filename)"

@@ -24,9 +24,14 @@ spec:
     - name: file-storage
       type: string
       description: The value to substitute for ${FILE_STORAGECLASS}
+      default: ""
     - name: block-storage
       type: string
       description: The value to substitute for ${BLOCK_STORAGECLASS}
+      default: ""
+    - name: watsonx-ai-api-key
+      description: the api key to use for gen ai, substitutes with ${WATSONX_AI_API_KEY}
+      default: ""
   steps:
     - name: clone-repository
       image: alpine/git:latest
@@ -52,6 +57,8 @@ spec:
         sed -i "s|\${FILE_STORAGECLASS}|$(params.file-storage)|g" "$DATA_FILE_PATH"
 
         sed -i "s|\${BLOCK_STORAGECLASS}|$(params.block-storage)|g" "$DATA_FILE_PATH"
+
+        sed -i "s|\${WATSONX_AI_API_KEY}|$(params.watsonx-ai-api-key)|g" "$DATA_FILE_PATH"
 
         echo "Substitution complete. Final file content:"
         cat "$DATA_FILE_PATH"
